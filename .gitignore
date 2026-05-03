@@ -1,0 +1,56 @@
+# ─── Terraform ──────────────────────────────────────────────
+# State files — contain account-specific resource attributes,
+# any sensitive outputs in plain text, and lock fights between
+# machines. NEVER commit.
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Provider plugins, downloaded modules, generated zip artifacts.
+# (.terraform.lock.hcl IS safe to commit — it pins provider versions.)
+.terraform/
+.terraform.tfstate.lock.info
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Local var files (commit terraform.tfvars.example, never the real one)
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+
+# Override files (loaded automatically by terraform — typically local-only)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ─── Python ────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# ─── Secrets / local config ────────────────────────────────
+.env
+.env.local
+*.pem
+*.key
+
+# ─── IDE / OS junk ─────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

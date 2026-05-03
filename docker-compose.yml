@@ -1,0 +1,97 @@
+version: "3.9"
+
+services:
+  # LocalStack: emulate AWS SQS + S3
+  localstack:
+    image: localstack/localstack:3.4
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: sqs,s3
+      DEFAULT_REGION: us-east-1
+      LOCALSTACK_HOST: localstack
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      REDIS_URL: redis://redis:6379
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_HIGH_QUEUE_URL: http://localstack:4566/000000000000/codesandbox-jobs-high
+      SQS_STANDARD_QUEUE_URL: http://localstack:4566/000000000000/codesandbox-jobs-standard
+      S3_BUCKET: codesandbox-artifacts
+      ENVIRONMENT: local
+    depends_on:
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    volumes:
+      - ./api:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      sandbox-builder:
+        condition: service_completed_successfully
+    environment:
+      REDIS_URL: redis://redis:6379
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      HIGH_PRIORITY_QUEUE_URL: http://localstack:4566/000000000000/codesandbox-jobs-high
+      STANDARD_QUEUE_URL: http://localstack:4566/000000000000/codesandbox-jobs-standard
+      S3_BUCKET: codesandbox-artifacts
+      ENVIRONMENT: local
+      SANDBOX_IMAGE: codesandbox/sandbox:latest
+      MAX_CONCURRENT_JOBS: "5"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./executor:/app/executor
+      - ./observability:/app/observability
+      - ./worker:/app/worker
+
+  # Build the sandbox image (runs once, then exits)
+  sandbox-builder:
+    build:
+      context: ./sandbox
+      dockerfile: Dockerfile
+    image: codesandbox/sandbox:latest
+    entrypoint: ["echo", "Sandbox image built successfully"]
+
+volumes:
+  localstack_data:

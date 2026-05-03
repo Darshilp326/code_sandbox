@@ -1,0 +1,10 @@
+output "ecr_api_repo_url" { value = module.compute.ecr_api_repo_url }
+output "ecr_worker_repo_url" { value = module.compute.ecr_worker_repo_url }
+output "ecr_sandbox_repo_url" { value = module.compute.ecr_sandbox_repo_url }
+output "cluster_name" { value = module.compute.cluster_name }
+output "service_name" { value = module.compute.service_name }
+output "high_queue_url" { value = module.queue.high_queue_url }
+output "standard_queue_url" { value = module.queue.standard_queue_url }
+output "artifacts_bucket" { value = module.storage.bucket_name }
+output "aws_region" { value = var.aws_region }
+output "aws_account_id" { value = data.aws_caller_identity.current.account_id }
